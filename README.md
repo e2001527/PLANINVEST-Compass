@@ -2,7 +2,7 @@
 
 新入社員が社内システム・ITセキュリティ・AI活用・コンプライアンス・宅建業法を学ぶためのPLANINVEST向け研修アプリです。
 
-> **現在の状態：ソース移行準備中。** GitHubへのアクセス・書き込みが可能になりましたが、以前作成した学習アプリ本体のソースコードはこのリポジトリへまだ移行していません。このREADMEは既存アプリのソースそのものではありません。
+> **現在の状態：再構築版のアプリコードを実装・保存済み。** 旧Sites版から元ソースを回収できなかったため、Notionに残った要件に基づく別実装です。旧版との機能・内容の完全一致は未検証です。GitHub Pagesはリポジトリ側で有効化されておらず、Actionsの公開ステップは停止しています。
 
 ## リンク
 
@@ -15,12 +15,23 @@
 
 2026-12-05時点のNotion記録では、6分野・45講座・180問。社内システム、IT・セキュリティ、AI活用、一般／金融コンプライアンス、宅建業法を収録し、たくだんの休憩コーナーもあります。模擬画面操作と確認クイズ、フォルダ型教材一覧、ブラウザ保存の学習履歴を含みます。社内規程との照合やiPhone実機検証、社員ごとの進捗管理は未完了です。
 
-## ソース移行について
+## 実装ファイル
+
+- `index.html`：エントリーポイント
+- `assets/styles.css`：レスポンシブUI
+- `assets/app.js`：教材一覧、サイボウズ模擬操作、Authenticator模擬演習、判断練習、4問クイズ、ローカル学習履歴
+- `assets/courses.js`：6分野45講座、各講座4問を生成する教材データ
+- `scripts/check.mjs`：45講座・180問の整合性検証
+- `.github/workflows/pages.yml`：検証と静的Pages配信の設定
+
+GitHub Actionsの「Validate curriculum and JavaScript」は2026-12-06に成功しました。Pages公開は`Configure Pages`で `Get Pages site failed` と表示され停止しました。GitHubの **Settings → Pages → Source: GitHub Actions** を有効にしてください。GitHub Freeの非公開リポジトリはPagesの対象外の場合があります。GitHub Pagesを公開すると、Privateリポジトリでもサイト自体は原則インターネット公開です。
+
+## 旧ソースの移行について
 
 - 既存アプリは静的HTML/CSS/JavaScriptで、出力ディレクトリは `dist` と記録されています。
 - 旧環境の参照コミット：`0ecd01d37e4232e46ee7703133448531023f18bb`（**本GitHubリポジトリ上のコミットではありません**）。
-- 元ソースの取得後、`node scripts/check.mjs` の実在と成功、画面動作、教材45件・確認問題180件の整合性を検証します。
-- **GitHub→公開中のSitesアプリへの自動配信は未設定**です。
+- 再構築版の `node scripts/check.mjs` とJS構文テストはGitHub Actions上で成功しています。元Sites版の完全移行は別途、元ソースの取得が必要です。
+- **GitHub→旧Sitesアプリへの自動配信は未設定**です。GitHub Pagesは新たな公開先として設定中です。
 
 ## 情報管理
 
