@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f9fc">
+  <meta name="description" content="PLANINVEST Compass｜社内システム・IT・コンプライアンスを模擬操作で学ぶ研修アプリ（再構築デモ）">
+  <title>PLANINVEST Compass｜社内研修デモ</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div class="layout">
+    <header class="topbar">
+      <button id="menu-btn" class="iconbtn" aria-label="メニューを開く" aria-controls="drawer" aria-expanded="false">☰</button>
+      <a href="#home" class="brand"><span class="mark">✦</span><span>PLANINVEST <strong>Compass</strong></span></a>
+      <label class="searchbox"><span aria-hidden="true">⌕</span><input id="global-search" type="search" placeholder="教材・用語を検索" autocomplete="off" aria-label="教材・用語を検索"></label>
+      <span class="demo-badge">デモ版</span>
+    </header>
+    <div id="shade" class="shade" hidden></div>
+    <aside id="drawer" class="sidebar" aria-label="ナビゲーション">
+      <div class="sidebar-label">学習ライブラリ</div>
+      <a href="#home" data-nav="home">⌂　ホーム</a>
+      <a href="#library" data-nav="library">▦　すべての教材</a>
+      <a href="#starred" data-nav="starred">☆　スター付き</a>
+      <a href="#progress" data-nav="progress">◴　学習記録</a>
+      <div class="sidebar-label">分野</div>
+      <div id="folder-menu"></div>
+      <div class="sidebar-label">その他</div>
+      <a href="#break" data-nav="break">☕　休憩コーナー</a>
+      <a href="#about" data-nav="about">ⓘ　このアプリについて</a>
+    </aside>
+    <main id="main" class="main" tabindex="-1" aria-live="polite"></main>
+    <nav class="bottomnav" aria-label="スマートフォンのメニュー">
+      <a href="#home">⌂<small>ホーム</small></a><a href="#starred">☆<small>スター</small></a>
+      <a href="#progress">◴<small>記録</small></a><a href="#library">▦<small>教材</small></a>
+    </nav>
+  </div>
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>
