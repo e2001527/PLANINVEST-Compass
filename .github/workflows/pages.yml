@@ -30,10 +30,15 @@ jobs:
           node scripts/check.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Stage only public application files
+        run: |
+          mkdir -p public/assets
+          cp index.html public/
+          cp assets/app.js assets/courses.js assets/styles.css public/assets/
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: ./public
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
