@@ -59,7 +59,7 @@ const rows = [
 ["takken_housing","takken","住宅瑕疵担保履行法：関連制度","新築住宅の資力確保措置を概観する","新築住宅の販売に関わる","対象事業者・引渡し条件・制度の要件","取引形態と適用要件を確認する","すべての物件が同一要件と決めつける","法定措置の漏れを防ぐ","対象物件・制度選択・根拠"],
 ["takken_revision","takken","年度別の法改正と学習の進め方","法令基準日と教材の更新を理解する","翌年度の宅建試験に向け学ぶ","試験実施年度と法令基準日","公式の当年度試験案内と施行法令を確認する","前年度の資料を無条件に転用する","法改正による誤学習を防ぐ","確認した年度・情報源"],
 ];
-export const courses = rows.map((a,i)=>({
+export const courses = rows.filter(a=>!["literacy","personal"].includes(a[0])).map((a,i)=>({
  id:a[0],cat:a[1],title:a[2],goal:a[3],scenario:a[4],evidence:a[5],
  correct:a[6],risk:a[7],reason:a[8],record:a[9],
  duration:a[1]==="takken"?12:a[0]==="cybozu"?18:a[0]==="authenticator"?15:9+(i%3)*3,
