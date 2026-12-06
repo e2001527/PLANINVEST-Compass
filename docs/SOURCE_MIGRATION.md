@@ -8,8 +8,8 @@
 ## 現状
 - GitHubアカウント：`e2001527`
 - 保存先：`e2001527/PLANINVEST-Compass`（Private、書き込み権限確認済み）
-- GitHubに保存済み：READMEとこの移行手順
-- **未保存**：現在公開中のアプリ本体のHTML/CSS/JavaScript、教材データ、テストコード、配信設定
+- GitHubに保存済み：README、移行手順、再構築した静的Webアプリ（index.html、assets/、scripts/check.mjs、Pages用GitHub Actions）
+- **未取得**：旧Sites版そのもののオリジナルソース一式。GitHub内の実装は記録された要件から新規に再構築したもの
 - 公開版（既存URL）：https://planinvest-campus-waka-20261204.e2001527.chatgpt.site
 - 旧開発環境の基準コミット（Notion記録）：`0ecd01d37e4232e46ee7703133448531023f18bb`
 - **上記コミットはこのGitHubリポジトリのコミットではない**
@@ -32,3 +32,7 @@
 ## Notion
 - [開発タスク](https://app.notion.com/p/42de1617599a81e8a902e4365f845196)
 - [要件と開発引継ぎ](https://app.notion.com/p/42de1617599a81a5becdfd9046924a60)
+
+## 2026-12-06 追加実装の位置付け
+
+旧Sites版のソースは回収できていません。一方、GitHubへは45講座・180問を扱う再構築版のHTML・CSS・JavaScriptを格納済みで、GitHub Actionsによる構文・教材整合性テストに合格。実アプリのPages公開はリポジトリ設定待ちです。これを旧版ソースの回収完了とは扱いません。
