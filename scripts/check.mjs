@@ -54,7 +54,8 @@ for (const d of drillSets){
 assert.equal(drillTotal,100,"100 drill questions (4 fields x 25)");
 // Mock exams are standalone practice (like drills): never counted in course
 // totals, progress aggregation, or completion.
-assert.equal(mockExams.length,1,"1 mock exam");
+assert.equal(mockExams.length,2,"2 mock exams");
+assert.deepEqual(mockExams.map(x=>x.id),["mock_exam_01","mock_exam_02"],"mock exam ids in order");
 let examTotal=0;
 for (const x of mockExams){
  assert.equal(x.status,"unconfirmed",x.id+" is an unconfirmed draft");

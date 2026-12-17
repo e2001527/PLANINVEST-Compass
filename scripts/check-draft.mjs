@@ -71,7 +71,8 @@ const readings = newCourses.filter((n) => n.type === "reading");
 assert.equal(readings.length, 3, "3 Salesforce x THE Model reading courses");
 assert.equal(readings.reduce((s, n) => s + n.extraQuiz.length, 0), 6, "6 reading-course quiz questions");
 
-assert.equal(mockExams.length, 1, "1 mock exam");
+assert.equal(mockExams.length, 2, "2 mock exams");
+assert.deepEqual(mockExams.map((x) => x.id), ["mock_exam_01", "mock_exam_02"], "mock exam ids in order");
 for (const x of mockExams) {
   assert.equal(x.status, "unconfirmed", `${x.id}: status`);
   assert.equal(x.questions.length, 50, `${x.id}: 50 questions`);
@@ -86,4 +87,4 @@ for (const x of mockExams) {
   assert.deepEqual(dist, {"宅建業法": 20, "権利関係": 14, "法令上の制限": 8, "税・その他": 8}, `${x.id}: field distribution`);
 }
 
-console.log("PASS: 45 expansions (90 extra quiz), 32 new courses (trial 5Q + readings 6Q + 28 Takken lessons with stories), 4 drill sets x 25, 1 mock exam x 50 (unconfirmed), goals identical to courses.js, 17 Takken stories");
+console.log("PASS: 45 expansions (90 extra quiz), 32 new courses (trial 5Q + readings 6Q + 28 Takken lessons with stories), 4 drill sets x 25, 2 mock exams x 50 (unconfirmed), goals identical to courses.js, 17 Takken stories");
