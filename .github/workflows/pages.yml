@@ -3,13 +3,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: github-pages
   cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -34,7 +37,7 @@ jobs:
         run: |
           mkdir -p public/assets
           cp index.html public/
-          cp assets/app.js assets/courses.js assets/styles.css public/assets/
+          cp assets/app.js assets/courses.js assets/content-draft.js assets/styles.css public/assets/
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
