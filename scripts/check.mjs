@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
 import {courses,categories,quizFor} from "../assets/courses.js";
-import {draftContent,drillSets} from "../assets/content-draft.js";
+import {draftContent,drillSets,mockExams} from "../assets/content-draft.js";
 import assert from "node:assert/strict";
 const ids=courses.map(c=>c.id), catIds=categories.map(c=>c.id);
 const base=courses.filter(c=>!c.isNew), extra=courses.filter(c=>c.isNew);
@@ -52,6 +52,19 @@ for (const d of drillSets){
  drillTotal+=d.questions.length;
 }
 assert.equal(drillTotal,100,"100 drill questions (4 fields x 25)");
+// Mock exams are standalone practice (like drills): never counted in course
+// totals, progress aggregation, or completion.
+assert.equal(mockExams.length,1,"1 mock exam");
+let examTotal=0;
+for (const x of mockExams){
+ assert.equal(x.status,"unconfirmed",x.id+" is an unconfirmed draft");
+ assert.equal(x.questions.length,50,x.id+" has 50 questions");
+ const dist={};for(const q of x.questions)dist[q.field]=(dist[q.field]||0)+1;
+ assert.deepEqual(dist,{"宅建業法":20,"権利関係":14,"法令上の制限":8,"税・その他":8},x.id+" field distribution matches the real exam");
+ for (const q of x.questions){assert.equal(q.choices.length,4);assert.equal(new Set(q.choices).size,4);assert.ok(q.answer>=0&&q.answer<4);assert.ok(q.question&&q.explanation)}
+ examTotal+=x.questions.length;
+}
+assert.ok(readFileSync(new URL("../assets/app.js",import.meta.url),"utf8").includes("mockExams"),"app.js wires the mock exams");
 for(const f of ["index.html","assets/app.js","assets/styles.css","assets/content-draft.js"]){assert.ok(readFileSync(new URL("../"+f,import.meta.url),"utf8").length>100,f+" exists")}
 assert.ok(readFileSync(new URL("../index.html",import.meta.url),"utf8").includes("assets/app.js"));
-console.log("PASS:",courses.length,"courses,",quizTotal,"course questions +",drillTotal,"drill questions =",quizTotal+drillTotal,"total,",categories.length,"folders");
+console.log("PASS:",courses.length,"courses,",quizTotal,"course questions +",drillTotal,"drill questions =",quizTotal+drillTotal,"total,",categories.length,"folders +",examTotal,"mock-exam questions (unconfirmed draft, not counted in course totals)");

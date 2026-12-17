@@ -3,7 +3,7 @@
    stays untouched and must still pass on its own. */
 import assert from "node:assert/strict";
 import {courses, quizFor} from "../assets/courses.js";
-import {draftContent, newCourses, drillSets} from "../assets/content-draft.js";
+import {draftContent, newCourses, drillSets, mockExams} from "../assets/content-draft.js";
 
 let extraQuizTotal = 0;
 for (const c of courses.filter((c) => !c.isNew)) {
@@ -71,4 +71,19 @@ const readings = newCourses.filter((n) => n.type === "reading");
 assert.equal(readings.length, 3, "3 Salesforce x THE Model reading courses");
 assert.equal(readings.reduce((s, n) => s + n.extraQuiz.length, 0), 6, "6 reading-course quiz questions");
 
-console.log("PASS: 45 expansions (90 extra quiz), 32 new courses (trial 5Q + readings 6Q + 28 Takken lessons with stories), 4 drill sets x 25, goals identical to courses.js, 17 Takken stories");
+assert.equal(mockExams.length, 1, "1 mock exam");
+for (const x of mockExams) {
+  assert.equal(x.status, "unconfirmed", `${x.id}: status`);
+  assert.equal(x.questions.length, 50, `${x.id}: 50 questions`);
+  const dist = {};
+  for (const q of x.questions) {
+    dist[q.field] = (dist[q.field] || 0) + 1;
+    assert.equal(q.choices.length, 4, `${x.id}: choices`);
+    assert.equal(new Set(q.choices).size, 4, `${x.id}: choices unique`);
+    assert.ok(q.answer >= 0 && q.answer < 4, `${x.id}: answer range`);
+    assert.ok(q.topic && q.level && q.explanation, `${x.id}: topic/level/explanation`);
+  }
+  assert.deepEqual(dist, {"宅建業法": 20, "権利関係": 14, "法令上の制限": 8, "税・その他": 8}, `${x.id}: field distribution`);
+}
+
+console.log("PASS: 45 expansions (90 extra quiz), 32 new courses (trial 5Q + readings 6Q + 28 Takken lessons with stories), 4 drill sets x 25, 1 mock exam x 50 (unconfirmed), goals identical to courses.js, 17 Takken stories");
