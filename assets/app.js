@@ -71,9 +71,13 @@ function authSim(c){
 const n=pg(c.id).authStep||0;if(n>=5)return '<div class="feedback good">5つの認証演習を完了しました。</div>';
 const a=auth[n];return '<div class="sim"><div class="sim-head">Salesforce Authenticator <span>'+(n+1)+'/5</span></div><div class="sim-body"><h3>'+a[0]+'</h3><p class="muted small">適切な操作を選択してください。</p><button class="option" style="width:100%;text-align:left" data-act="auth" data-id="'+c.id+'" data-answer="ok">'+a[1]+'</button><button class="option" style="width:100%;text-align:left" data-act="auth" data-id="'+c.id+'" data-answer="bad">'+a[2]+'</button><div id="feedback" aria-live="polite"></div></div></div>';
 }
+function storySections(b){
+if(!b||!b.story)return "";
+return '<h2 style="margin-top:22px">ストーリー「'+esc(b.story.title)+'」</h2>'+b.story.scenes.map(s=>'<div class="facts">'+(s.head?'<div class="lead-title">'+esc(s.head)+'</div>':"")+'<p>'+esc(s.text).replace(/\n/g,"<br>")+'</p></div>').join("");
+}
 function bodySections(b){
 if(!b)return "";
-return '<h2 style="margin-top:22px">解説</h2><p>'+esc(b.explanation)+'</p>'+
+return storySections(b)+'<h2 style="margin-top:22px">解説</h2><p>'+esc(b.explanation).replace(/\n/g,"<br>")+'</p>'+
 '<h2 style="margin-top:22px">用語ミニ解説</h2>'+(b.terms||[]).map(t=>'<div class="facts"><div class="lead-title">'+esc(t.term)+'</div><p>'+esc(t.def)+'</p></div>').join("")+
 '<h2 style="margin-top:22px">手順・プロセス</h2><ol>'+(b.steps||[]).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol>'+
 '<h2 style="margin-top:22px">よくある誤判断・誤解</h2><ul>'+(b.pitfalls||[]).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>'+

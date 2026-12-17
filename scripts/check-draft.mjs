@@ -24,7 +24,15 @@ for (const c of courses.filter((c) => !c.isNew)) {
   }
   extraQuizTotal += d.extraQuiz.length;
   assert.equal(quizFor(c).length, 4, `${c.id}: base quiz still generated`);
+  if (c.cat === "takken") {
+    assert.ok(d.story, `${c.id}: story-first section present`);
+    assert.ok(d.story.title, `${c.id}: story title`);
+    assert.ok(d.story.scenes.length >= 3, `${c.id}: story scenes >= 3 (${d.story.scenes.length})`);
+    for (const s of d.story.scenes) assert.ok(s.text.length > 0, `${c.id}: story scene text`);
+  }
 }
+const takkenWithStory = courses.filter((c) => !c.isNew && c.cat === "takken" && draftContent[c.id].story);
+assert.equal(takkenWithStory.length, 17, "all 17 Takken courses carry a story");
 assert.equal(Object.keys(draftContent).length, 45, "45 expansions");
 assert.equal(extraQuizTotal, 90, "90 extra quiz questions (45 courses x 2)");
 
@@ -43,4 +51,4 @@ const readings = newCourses.filter((n) => n.type === "reading");
 assert.equal(readings.length, 3, "3 Salesforce x THE Model reading courses");
 assert.equal(readings.reduce((s, n) => s + n.extraQuiz.length, 0), 6, "6 reading-course quiz questions");
 
-console.log("PASS: 45 expansions (90 extra quiz), 4 new courses (trial 5Q + readings 6Q), goals identical to courses.js");
+console.log("PASS: 45 expansions (90 extra quiz), 4 new courses (trial 5Q + readings 6Q), goals identical to courses.js, 17 Takken stories");

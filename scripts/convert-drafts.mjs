@@ -46,7 +46,30 @@ const bullets = (text) =>
 const numbered = (text) =>
   text.split("\n").filter((l) => /^\d+\.\s/.test(l)).map((l) => l.replace(/^\d+\.\s+/, "").trim());
 const paragraphs = (text) =>
-  text.split(/\n\s*\n/).map((s) => s.replace(/\n/g, "").trim()).filter(Boolean);
+  text.split(/\n\s*\n/)
+    .map((s) => s.split("\n").map((l) => l.trim()).filter(Boolean)
+      .reduce((acc, l, i) => acc + (i && /^\d+[.．]/.test(l) ? "\n" : "") + l, ""))
+    .filter(Boolean);
+
+/* Story-first sections (Takken drafts): "### ストーリー導入「title」" whose body
+   is a sequence of scenes, each opened by a bold-only line "**第N場面：...**". */
+function parseStory(subs) {
+  const key = Object.keys(subs).find((k) => /ストーリー/.test(k));
+  if (!key) return null;
+  const tm = key.match(/「(.+?)」/);
+  const scenes = [];
+  let cur = null;
+  for (const raw of subs[key].split("\n")) {
+    const line = raw.trim();
+    const sm = line.match(/^\*\*(.+?)\*\*$/);
+    if (sm) { cur = {head: sm[1].trim(), text: ""}; scenes.push(cur); continue; }
+    if (!line) continue;
+    if (!cur) { cur = {head: "", text: ""}; scenes.push(cur); }
+    cur.text += (cur.text ? "\n" : "") + line;
+  }
+  const kept = scenes.filter((s) => s.head || s.text);
+  return kept.length ? {title: tm ? tm[1].trim() : "", scenes: kept} : null;
+}
 
 function parseQuiz(text) {
   const quiz = [];
@@ -79,7 +102,7 @@ function parseExpansion(body) {
   const goalFallback = paragraphs(findSub(subs, /^学習目標/)).join("");
   const kwText = findSub(subs, /キーワード/);
   const kwLine = kwText.split("\n").map((s) => s.trim()).filter(Boolean)[0] || "";
-  return {
+  const ex = {
     goal: goalM ? goalM[1].trim() : goalFallback,
     explanation: paragraphs(findSub(subs, /解説/)).join("\n\n"),
     terms: parseTerms(findSub(subs, /用語/)),
@@ -88,6 +111,9 @@ function parseExpansion(body) {
     extraQuiz: parseQuiz(findSub(subs, /クイズ|ミニテスト/)),
     keywords: kwLine.split(/[\/／]/).map((s) => s.trim()).filter(Boolean),
   };
+  const story = parseStory(subs);
+  if (story) ex.story = story;
+  return ex;
 }
 
 const draftContent = {};
