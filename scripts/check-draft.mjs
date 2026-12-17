@@ -3,7 +3,7 @@
    stays untouched and must still pass on its own. */
 import assert from "node:assert/strict";
 import {courses, quizFor} from "../assets/courses.js";
-import {draftContent, newCourses} from "../assets/content-draft.js";
+import {draftContent, newCourses, drillSets} from "../assets/content-draft.js";
 
 let extraQuizTotal = 0;
 for (const c of courses.filter((c) => !c.isNew)) {
@@ -36,13 +36,33 @@ assert.equal(takkenWithStory.length, 17, "all 17 Takken courses carry a story");
 assert.equal(Object.keys(draftContent).length, 45, "45 expansions");
 assert.equal(extraQuizTotal, 90, "90 extra quiz questions (45 courses x 2)");
 
-assert.equal(newCourses.length, 4, "4 new courses");
+assert.equal(newCourses.length, 32, "32 new courses (4 extra-folder + 28 Takken exam lessons)");
 const ids = new Set(courses.filter((c) => !c.isNew).map((c) => c.id));
 for (const n of newCourses) {
   assert.ok(!ids.has(n.id), `${n.id}: must not collide with existing ids`);
-  assert.equal(n.cat, "extra", `${n.id}: goes to the extra folder`);
   assert.equal(n.status, "unconfirmed", `${n.id}: status`);
   assert.ok(n.goal && n.body.explanation && n.body.terms.length >= 2 && n.body.steps.length === 4 && n.body.pitfalls.length === 3, `${n.id}: body shape`);
+}
+for (const n of newCourses.filter((n) => n.type !== "lesson")) {
+  assert.equal(n.cat, "extra", `${n.id}: goes to the extra folder`);
+}
+const lessonCourses = newCourses.filter((n) => n.type === "lesson");
+assert.equal(lessonCourses.length, 28, "28 Takken exam lessons");
+const lessonDist = {};
+for (const n of lessonCourses) {
+  lessonDist[n.cat] = (lessonDist[n.cat] || 0) + 1;
+  assert.ok(n.body.story && n.body.story.title, `${n.id}: story title`);
+  assert.ok(n.body.story.scenes.length >= 3, `${n.id}: story scenes >= 3 (${n.body.story.scenes.length})`);
+  for (const s of n.body.story.scenes) assert.ok(s.text.length > 0, `${n.id}: story scene text`);
+  assert.equal(n.extraQuiz.length, 2, `${n.id}: 2 course-specific questions`);
+}
+assert.deepEqual(lessonDist, {kenri: 14, seigen: 8, zei: 6}, "lesson distribution");
+assert.equal(drillSets.length, 4, "4 drill sets");
+for (const d of drillSets) {
+  assert.equal(d.questions.length, 25, `${d.id}: 25 questions`);
+  assert.equal(d.questions.filter((q) => q.answer).length, 12, `${d.id}: 12 true statements`);
+  assert.equal(d.questions.filter((q) => !q.answer).length, 13, `${d.id}: 13 false statements`);
+  for (const q of d.questions) assert.ok(q.statement && q.explanation, `${d.id}: statement + explanation`);
 }
 const trial = newCourses.find((n) => n.id === "trial_compliance_intro");
 assert.ok(trial && trial.type === "trial" && trial.quizOverride.length === 5 && trial.passScore === 5, "trial: 5-question full-marks mini-test");
@@ -51,4 +71,4 @@ const readings = newCourses.filter((n) => n.type === "reading");
 assert.equal(readings.length, 3, "3 Salesforce x THE Model reading courses");
 assert.equal(readings.reduce((s, n) => s + n.extraQuiz.length, 0), 6, "6 reading-course quiz questions");
 
-console.log("PASS: 45 expansions (90 extra quiz), 4 new courses (trial 5Q + readings 6Q), goals identical to courses.js, 17 Takken stories");
+console.log("PASS: 45 expansions (90 extra quiz), 32 new courses (trial 5Q + readings 6Q + 28 Takken lessons with stories), 4 drill sets x 25, goals identical to courses.js, 17 Takken stories");

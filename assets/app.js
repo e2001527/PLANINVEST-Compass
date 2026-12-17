@@ -1,6 +1,6 @@
 
 import {categories,courses,quizFor,shuffledQuiz} from "./courses.js";
-import {draftContent} from "./content-draft.js";
+import {draftContent,drillSets} from "./content-draft.js";
 const KEY="compass-rebuild-demo-v1", $=s=>document.querySelector(s), main=$("#main");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let db={favorites:[],recent:[],progress:{},layout:"grid",filter:"all"};
@@ -18,12 +18,14 @@ const counted=courses.filter(c=>c.type!=="trial");
 const draftOf=id=>draftContent[id]||null;
 const isDraft=c=>c.status==="unconfirmed"||(draftOf(c.id)?.status==="unconfirmed");
 const draftBadge=c=>isDraft(c)?'<span class="pill draft-badge">確認前ドラフト</span>':"";
-const quizCount=c=>c.quizOverride?c.quizOverride.length:c.type==="reading"?(c.extraQuiz||[]).length:4;
+const quizCount=c=>c.quizOverride?c.quizOverride.length:(c.type==="reading"||c.type==="lesson")?(c.extraQuiz||[]).length:4;
 let extraResults={};
+let drillState={};
 let query="",results={};
 const route=()=>decodeURIComponent(location.hash.slice(1)||"home");
 const crumb=(s)=>'<p class="crumb"><a href="#home">ホーム</a>　›　'+esc(s)+'</p>';
-const nav=()=>{$("#folder-menu").innerHTML=categories.map(c=>'<a href="#folder/'+c.id+'">▣　'+esc(c.name)+'</a>').join("")};
+const nav=()=>{$("#folder-menu").innerHTML=categories.map(c=>'<a href="#folder/'+c.id+'">▣　'+esc(c.name)+'</a>').join("")+'<a href="#drills">▤　一問一答ドリル</a>'};
+const drillFolderCard=()=>'<a class="folder" href="#drills"><div class="folder-icon">▤</div><div><div class="folder-name">一問一答ドリル</div><div class="folder-desc">宅建4分野の○×ドリル（結果は記録されません）</div><div class="folder-count">'+drillSets.length+'セット・'+drillSets.reduce((n,d)=>n+d.questions.length,0)+'問　›</div></div></a>';
 const folder=c=>'<a class="folder" href="#folder/'+c.id+'"><div class="folder-icon">▣</div><div><div class="folder-name">'+esc(c.name)+'</div><div class="folder-desc">'+esc(c.description)+'</div><div class="folder-count">'+courses.filter(x=>x.cat===c.id).length+'講座　›</div></div></a>';
 function courseCard(c){
 const starred=db.favorites.includes(c.id), badge=status(c.id);
@@ -34,16 +36,16 @@ function home(){
 const finished=counted.filter(c=>done(c.id)).length,active=counted.filter(c=>status(c.id)==="受講中").length;
 main.innerHTML='<section class="hero"><div class="eyebrow">PLANINVEST COMPASS / 学習ライブラリ</div><h1>必要な知識と操作を、自分のペースで。</h1><p class="muted">社内システム、IT、AI、コンプライアンス、宅建業法をケースと模擬演習で学習します。</p><div class="stat-row"><div class="stat"><div class="num">'+courses.length+'</div><div class="label">講座</div></div><div class="stat"><div class="num">'+active+'</div><div class="label">受講中</div></div><div class="stat"><div class="num">'+finished+'</div><div class="label">修了</div></div></div></section>'+
 '<div class="callout warning small"><b>再構築デモ：</b>旧Sites版の完全移植ではありません。教材は架空事例で、正式な社内運用・法令の年度確認前です。公開ページへ個人情報を入力しないでください。</div>'+
-'<section class="section"><div class="section-head"><h2>分野別フォルダ</h2><a class="link" href="#library">すべての教材 ›</a></div><div class="folder-grid">'+categories.map(folder).join("")+'</div></section>'+
+'<section class="section"><div class="section-head"><h2>分野別フォルダ</h2><a class="link" href="#library">すべての教材 ›</a></div><div class="folder-grid">'+categories.map(folder).join("")+drillFolderCard()+'</div></section>'+
 '<section class="section"><div class="section-head"><h2>続きから学ぶ</h2><a href="#progress" class="link">学習記録 ›</a></div>'+cards((db.recent.length?db.recent.slice(0,4).map(byId).filter(Boolean):["cybozu","authenticator"].map(byId)))+'</section>';
 }
 function listing(list,title,withFolders){
 let data=list.filter(c=>db.filter==="all"||(db.filter==="done"?done(c.id):db.filter==="doing"?status(c.id)==="受講中":status(c.id)==="未受講"));
 main.innerHTML=crumb(title)+'<div class="eyebrow">COURSE LIBRARY</div><h1>'+esc(title)+'</h1><p class="lead">目的に合わせて分野や受講状態で教材を探せます。各講座は模擬演習と確認問題4問です。</p>'+
-(withFolders?'<div class="folder-grid" style="margin-bottom:25px">'+categories.map(folder).join("")+'</div>':"")+
+(withFolders?'<div class="folder-grid" style="margin-bottom:25px">'+categories.map(folder).join("")+drillFolderCard()+'</div>':"")+
 '<div class="controls"><div class="left">'+[["all","すべて"],["todo","未受講"],["doing","受講中"],["done","修了"]].map(x=>'<button class="chip '+(db.filter===x[0]?"active":"")+'" data-act="filter" data-value="'+x[0]+'">'+x[1]+'</button>').join("")+'</div><button class="chip" data-act="layout">'+(db.layout==="grid"?"☷ リスト表示":"▦ グリッド表示")+'</button></div><div class="section-head"><h2>講座 <span class="muted small">'+data.length+'件</span></h2></div>'+cards(data);
 }
-function aside(c){const step3=c.type==="trial"?"ミニテスト（5問・満点で合格）":c.type==="reading"?"確認クイズ（"+quizCount(c)+"問）":"確認問題（4問）";const steps=c.isNew?'<div class="lesson-step">01　解説と用語</div><div class="lesson-step">02　手順と誤判断</div><div class="lesson-step">03　'+step3+'</div>':'<div class="lesson-step">01　ケースと判断資料</div><div class="lesson-step">02　模擬操作・演習</div><div class="lesson-step">03　'+step3+'</div>';return '<aside class="card aside-card"><div class="eyebrow">学習ステップ</div>'+steps+'<p>架空の研修用データを使用します。実務では会社の正式ルールに従ってください。</p><button class="button secondary" data-act="star" data-id="'+c.id+'">☆ スター切替</button></aside>'}
+function aside(c){const step3=c.type==="trial"?"ミニテスト（5問・満点で合格）":c.type==="reading"?"確認クイズ（"+quizCount(c)+"問）":c.type==="lesson"?"講座固有クイズ（"+quizCount(c)+"問・自己チェック）":"確認問題（4問）";const steps=c.isNew?'<div class="lesson-step">01　解説と用語</div><div class="lesson-step">02　手順と誤判断</div><div class="lesson-step">03　'+step3+'</div>':'<div class="lesson-step">01　ケースと判断資料</div><div class="lesson-step">02　模擬操作・演習</div><div class="lesson-step">03　'+step3+'</div>';return '<aside class="card aside-card"><div class="eyebrow">学習ステップ</div>'+steps+'<p>架空の研修用データを使用します。実務では会社の正式ルールに従ってください。</p><button class="button secondary" data-act="star" data-id="'+c.id+'">☆ スター切替</button></aside>'}
 function genericSim(c){
 return '<div class="sim"><div class="sim-head">判断演習 <span>架空ケース</span></div><div class="sim-body"><h3>対応を選び、確認メモを記入</h3><form id="practice" data-id="'+c.id+'">'+[c.correct,c.risk,"必要な資料を確認しないまま処理を進める"].map((x,i)=>'<label class="option"><input type="radio" name="decision" value="'+i+'"> <span>'+esc(x)+'</span></label>').join("")+'<div class="field"><label>確認・報告メモ（20文字以上）</label><textarea name="note" class="textarea" placeholder="分かった事実、未確認事項、次の対応を記載してください。"></textarea></div><button class="button" type="submit">判断を確認</button></form><div id="feedback" aria-live="polite"></div></div></div>';
 }
@@ -88,15 +90,20 @@ return '<div class="card"><div class="eyebrow">EXPANSION DRAFT</div><h2>拡充�
 }
 function extraQuizSection(c,d){
 const qs=shuffledQuiz(c.id+":extra",d.extraQuiz),r=extraResults[c.id];
-return '<div class="card" id="extra-quiz"><div class="eyebrow">COURSE-SPECIFIC QUIZ</div><h2>講座固有クイズ '+draftBadge(c)+'</h2><p class="small muted">この講座固有の追加問題です。修了・合格の判定には含まれません（判定は従来どおり確認問題4問で行います）。</p><form id="extraQuizForm" data-id="'+c.id+'">'+qs.map((q,i)=>'<div class="quiz-q"><div class="eyebrow">QUESTION '+(i+1)+'</div><h3>'+esc(q.question)+'</h3>'+q.choices.map((a,j)=>'<label class="option"><input type="radio" name="e'+i+'" value="'+j+'" '+(r&&r.answers[i]===j?"checked":"")+' '+(r?"disabled":"")+'><span>'+esc(a)+'</span></label>').join("")+'</div>').join("")+(r?"":'<button class="button secondary" type="submit">採点する</button>')+'</form>'+
+return '<div class="card" id="extra-quiz"><div class="eyebrow">COURSE-SPECIFIC QUIZ</div><h2>講座固有クイズ '+draftBadge(c)+'</h2><p class="small muted">この講座固有の追加問題です。修了・合格の判定には含まれません'+(c.type==="lesson"?"（自己チェック用です。修了は「学習を完了する」ボタンで記録します）":"（判定は従来どおり確認問題4問で行います）")+'。</p><form id="extraQuizForm" data-id="'+c.id+'">'+qs.map((q,i)=>'<div class="quiz-q"><div class="eyebrow">QUESTION '+(i+1)+'</div><h3>'+esc(q.question)+'</h3>'+q.choices.map((a,j)=>'<label class="option"><input type="radio" name="e'+i+'" value="'+j+'" '+(r&&r.answers[i]===j?"checked":"")+' '+(r?"disabled":"")+'><span>'+esc(a)+'</span></label>').join("")+'</div>').join("")+(r?"":'<button class="button secondary" type="submit">採点する</button>')+'</form>'+
 (r?'<section class="result"><div class="eyebrow">採点結果</div><div class="score">'+r.score+' / '+qs.length+'</div>'+qs.map((q,i)=>'<div class="review"><strong>問'+(i+1)+'　'+(r.answers[i]===q.answer?"正解":"不正解")+'</strong>'+(q.explanation?'<p>'+esc(q.explanation)+'</p>':"")+'<p class="small muted">正解：'+esc(q.choices[q.answer])+'</p></div>').join("")+'<button class="button secondary" data-act="extra-retry" data-id="'+c.id+'">もう一度解く</button></section>':"")+'</div>';
 }
 function renderNewCourse(c){
-main.innerHTML=crumb(cat(c.cat).name+' / '+c.title)+'<div class="eyebrow">'+(c.type==="trial"?"TRIAL COURSE":"READING COURSE")+'</div><h1>'+esc(c.title)+'</h1><div class="meta"><span class="status">'+status(c.id)+'</span><span class="pill">◷ 約'+c.duration+'分</span>'+draftBadge(c)+'</div>'+
+const isLesson=c.type==="lesson";
+const extraHtml=isLesson&&c.extraQuiz&&c.extraQuiz.length?extraQuizSection(c,c):"";
+const nextHtml=isLesson
+?'<div id="next"><a class="button secondary" href="#folder/'+c.cat+'">分野に戻る</a> <button class="button" data-act="complete" data-id="'+c.id+'">'+(done(c.id)?"✓ 学習完了済み（取り消す）":"学習を完了する")+'</button></div>'
+:'<div id="next"><a class="button secondary" href="#folder/'+c.cat+'">分野に戻る</a> <a class="button" href="#quiz/'+c.id+'">'+(c.type==="trial"?"ミニテストへ進む（5問・満点で合格）":"確認クイズへ進む（"+quizCount(c)+"問）")+' ›</a></div>';
+main.innerHTML=crumb(cat(c.cat).name+' / '+c.title)+'<div class="eyebrow">'+(c.type==="trial"?"TRIAL COURSE":c.type==="reading"?"READING COURSE":"TAKKEN EXAM COURSE")+'</div><h1>'+esc(c.title)+'</h1><div class="meta"><span class="status">'+status(c.id)+'</span><span class="pill">◷ 約'+c.duration+'分</span>'+draftBadge(c)+'</div>'+
 (c.note?'<div class="callout warning small"><b>確認前ドラフト：</b>'+esc(c.note)+' 正式教材ではありません。内容は確認中です。</div>':"")+
 '<div class="lesson-layout"><div class="panel"><div class="card"><h2>学習目標</h2><p>'+esc(c.goal)+'</p>'+
 (c.scenario?'<h2 style="margin-top:22px">ケース</h2><p>'+esc(c.scenario)+'</p>':"")+bodySections(c.body)+'</div>'+
-'<div id="next"><a class="button secondary" href="#folder/'+c.cat+'">分野に戻る</a> <a class="button" href="#quiz/'+c.id+'">'+(c.type==="trial"?"ミニテストへ進む（5問・満点で合格）":"確認クイズへ進む（"+quizCount(c)+"問）")+' ›</a></div></div>'+aside(c)+'</div>';
+nextHtml+extraHtml+'</div>'+aside(c)+'</div>';
 }
 function courseView(id){
 const c=byId(id);if(!c){location.hash="#library";return}
@@ -120,10 +127,22 @@ main.innerHTML=crumb("学習記録")+'<h1>学習記録</h1><p class="lead">こ�
 }
 function restView(){main.innerHTML=crumb("休憩コーナー")+'<h1>休憩コーナー</h1><p class="lead">動画視聴は必須研修や修了判定には含まれません。</p><div class="card"><h2>たくだん｜宅建・不動産トーク</h2><p>公開されているYouTube動画を視聴できます。</p><a class="button" href="https://www.youtube.com/@takudan2021" target="_blank" rel="noopener noreferrer">YouTubeで開く ↗</a>　<a class="button secondary" href="#library">学習へ戻る</a></div>'}
 function aboutView(){main.innerHTML=crumb("このアプリについて")+'<h1>このアプリについて</h1><div class="card"><p>本アプリは旧Sitesアプリのソースを移植したものではなく、記録された要件から再構築したデモです。</p><p>教材内の事例・顧客・社員は架空です。宅建や金融関連の法令は年度と取扱業務を確認してから正式教材として利用してください。</p><p>履歴はブラウザ内のlocalStorageに保存され、サーバーへ送信されません。GitHub Pagesは公開サイトになる可能性があります。</p></div>'}
+function drillsView(){
+main.innerHTML=crumb("一問一答ドリル")+'<div class="eyebrow">ONE-QUESTION DRILLS</div><h1>一問一答ドリル</h1><p class="lead">宅建4分野の○×ドリルです。1問ごとにその場で正誤と解説を確認できます。ドリルの結果は学習記録・修了判定には含まれません。</p><div class="callout warning small"><b>確認前ドラフト：</b>全問オリジナル作問（過去問そのものは収録していません）。正式教材ではありません。</div><div class="folder-grid">'+drillSets.map(d=>{const st=drillState[d.id]||{},answered=Object.keys(st).length,correct=d.questions.filter((q,i)=>st[i]===q.answer).length;return '<a class="folder" href="#drill/'+d.id+'"><div class="folder-icon">▤</div><div><div class="folder-name">'+esc(d.field)+'</div><div class="folder-desc">○×形式・'+d.questions.length+'問・解説つき</div><div class="folder-count">'+(answered?"回答済み "+answered+"問・正解 "+correct+"問":"未実施")+'　›</div></div></a>'}).join("")+'</div>';
+}
+function drillView(id){
+const d=drillSets.find(x=>x.id===id);if(!d){location.hash="#drills";return}
+const st=drillState[id]||{},answered=Object.keys(st).length,correct=d.questions.filter((q,i)=>st[i]===q.answer).length;
+main.innerHTML=crumb('一問一答ドリル / '+d.field)+'<div class="eyebrow">ONE-QUESTION DRILL</div><h1>'+esc(d.field)+'｜一問一答</h1><p class="lead">正しいものには ○、誤っているものには × を選んでください。回答するとすぐに正誤と解説が表示されます。結果は記録されません。</p><div class="hero"><div class="stat-row"><div class="stat"><div class="num">'+answered+' / '+d.questions.length+'</div><div class="label">回答済み</div></div><div class="stat"><div class="num">'+correct+'</div><div class="label">正解</div></div></div></div>'+
+d.questions.map((q,i)=>{const chosen=st[i],answeredQ=chosen!==undefined,ok=answeredQ&&chosen===q.answer;return '<div class="card quiz-q"><div class="eyebrow">QUESTION '+(i+1)+'</div><h3>'+esc(q.statement)+'</h3><div>'+[true,false].map(v=>'<button class="option" style="width:46%;margin-right:2%;text-align:center" data-act="drill-answer" data-id="'+id+'" data-q="'+i+'" data-v="'+v+'" '+(answeredQ?"disabled":"")+'>'+(v?"○":"×")+'</button>').join("")+'</div>'+(answeredQ?'<div class="review"><strong>'+(ok?"正解":"不正解")+'（正解：'+(q.answer?"○":"×")+'）</strong><p>'+esc(q.explanation)+'</p></div>':"")+'</div>'}).join("")+
+'<p><button class="button secondary" data-act="drill-reset" data-id="'+id+'">このセットをリセット</button> <a class="button secondary" href="#drills">ドリル一覧へ</a></p>';
+}
 function render(){
 const r=route();
 if(r.startsWith("course/"))courseView(r.slice(7));
 else if(r.startsWith("quiz/"))quizView(r.slice(5));
+else if(r==="drills")drillsView();
+else if(r.startsWith("drill/"))drillView(r.slice(6));
 else if(query){const q=query.toLowerCase();listing(courses.filter(c=>(c.title+c.goal+(c.evidence||"")+(c.scenario||"")+(draftOf(c.id)?.explanation||"")+(c.body?c.body.explanation+" "+(c.body.keywords||[]).join(" "):"")).toLowerCase().includes(q)),"検索結果："+query,false)}
 else if(r==="home")home();
 else if(r==="library"||r==="all")listing(courses,"すべての教材",true);
@@ -143,6 +162,9 @@ if(b.dataset.act==="star"){db.favorites=db.favorites.includes(id)?db.favorites.f
 if(b.dataset.act==="filter"){db.filter=b.dataset.value;save();render()}
 if(b.dataset.act==="layout"){db.layout=db.layout==="grid"?"list":"grid";save();render()}
 if(b.dataset.act==="retry"){delete results[id];render()}
+if(b.dataset.act==="complete"){put(id,done(id)?{done:false}:{done:true,practice:true,started:true});render()}
+if(b.dataset.act==="drill-answer"){const st=drillState[id]=drillState[id]||{};if(st[b.dataset.q]===undefined)st[b.dataset.q]=b.dataset.v==="true";render()}
+if(b.dataset.act==="drill-reset"){delete drillState[id];render()}
 if(b.dataset.act==="extra-retry"){delete extraResults[id];render();const el=document.getElementById("extra-quiz");if(el)el.scrollIntoView()}
 if(b.dataset.act==="auth"){if(b.dataset.answer==="bad")feedback("不適切な操作です。要求元・本人の行動を照合してください。",false);else{const n=(pg(id).authStep||0)+1;put(id,{authStep:n,practice:n===5});render()}}
 }
@@ -156,7 +178,7 @@ if(e.target.name==="person"){const x=$('input[name="all"]');if(x)x.checked=[...d
 document.addEventListener("submit",e=>{
 if(e.target.id==="practice"){e.preventDefault();const c=byId(e.target.dataset.id),a=e.target.querySelector('input[name="decision"]:checked'),n=e.target.querySelector('textarea[name="note"]').value.trim();if(!a)feedback("対応を選択してください。");else if(a.value!=="0")feedback("選択した対応は適切ではありません。資料と判断根拠を見直してください。");else if(n.length<20)feedback("事実、未確認事項、次の対応を20文字以上で整理してください。");else success(c.id)}
 if(e.target.id==="cybozuForm"){e.preventDefault();const f=e.target.elements,t=f.title.value.trim(),s=f.start.value,u=f.end.value;if(!t||!t.includes(" ")&&!t.includes("　"))feedback("標題は名前＋予定名にしてください。");else if(!f.menu.value)feedback("予定メニューを選んでください。");else if(!s||!u||s>=u)feedback("開始・終了時刻を確認してください。");else if(f.room.value==="第1会議室"&&f.date.value==="2026-12-08"&&s<"11:00"&&u>"10:00")feedback("第1会議室の予約済み時間と重複しています。");else if(e.target.querySelectorAll('input[name="person"]:checked').length!==6)feedback("参加者を全員選択してください。");else success("cybozu")}
-if(e.target.id==="extraQuizForm"){e.preventDefault();const id=e.target.dataset.id,d=draftOf(id),qs=shuffledQuiz(id+":extra",d.extraQuiz),answers=qs.map((_,i)=>{const q=e.target.querySelector('input[name="e'+i+'"]:checked');return q?Number(q.value):null});if(answers.includes(null)){alert("すべての問題に回答してください。");return}extraResults[id]={answers,score:answers.filter((x,i)=>x===qs[i].answer).length};render();const el=document.getElementById("extra-quiz");if(el)el.scrollIntoView()}
+if(e.target.id==="extraQuizForm"){e.preventDefault();const id=e.target.dataset.id,d=draftOf(id)||byId(id),qs=shuffledQuiz(id+":extra",d.extraQuiz),answers=qs.map((_,i)=>{const q=e.target.querySelector('input[name="e'+i+'"]:checked');return q?Number(q.value):null});if(answers.includes(null)){alert("すべての問題に回答してください。");return}extraResults[id]={answers,score:answers.filter((x,i)=>x===qs[i].answer).length};render();const el=document.getElementById("extra-quiz");if(el)el.scrollIntoView()}
 if(e.target.id==="quizForm"){e.preventDefault();const id=e.target.dataset.id,qs=quizFor(byId(id)),answers=qs.map((_,i)=>{const q=e.target.querySelector('input[name="q'+i+'"]:checked');return q?Number(q.value):null});if(answers.includes(null)){alert(qs.length+"問すべて回答してください。");return}const score=answers.filter((x,i)=>x===qs[i].answer).length;results[id]={answers,score};const prev=pg(id),passed=score>=(byId(id).passScore??qs.length),update={score,bestScore:Math.max(prev.bestScore||0,prev.score||0,score),done:prev.done===true||passed,attempts:(prev.attempts||0)+1};if(passed&&!prev.firstPassedAt)update.firstPassedAt=new Date().toISOString();put(id,update);render();window.scrollTo(0,0)}
 });
 $("#global-search").addEventListener("input",e=>{query=e.target.value.trim();if(!route().startsWith("course/")&&!route().startsWith("quiz/"))render()});

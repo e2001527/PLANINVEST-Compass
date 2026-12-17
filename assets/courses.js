@@ -8,6 +8,9 @@ export const categories = [
  {id:"general", name:"一般コンプライアンス", icon:"scale", description:"契約、記録、広告、個人情報"},
  {id:"finance", name:"金融コンプライアンス", icon:"landmark", description:"金融関連説明の範囲と顧客保護"},
  {id:"takken", name:"宅建業法", icon:"book", description:"宅地建物取引の制度を学ぶ"},
+ {id:"kenri", name:"権利関係", icon:"scale", description:"民法・借地借家・区分所有・登記（宅建試験）"},
+ {id:"seigen", name:"法令上の制限", icon:"map", description:"都市計画・建築基準・農地法など（宅建試験）"},
+ {id:"zei", name:"税・その他", icon:"calculator", description:"税金・価格評価・関連制度（宅建試験）"},
  {id:"extra", name:"追加講座（テスト版）", icon:"flask", description:"試行講座と読み物講座（確認前ドラフト）"},
 ];
 /* id|category|title|goal|situation|evidence|best action|unsafe action|why|record */
@@ -67,8 +70,11 @@ const baseCourses = rows.filter(a=>!["literacy","personal"].includes(a[0])).map(
  required:["systems","it","general"].includes(a[1]),draft:true
 }));
 /* Test build (2026-12-17): unconfirmed draft courses from content-draft.js
-   are appended in the "extra" folder (trial + reading courses). Their facts
-   live in content-draft.js; base-course facts above are unchanged. */
+   are appended: trial + reading courses in the "extra" folder, and the
+   zero-to-pass Takken exam courses (batch G/H/I) in the new "kenri" /
+   "seigen" / "zei" folders. Their facts live in content-draft.js;
+   base-course facts above are unchanged. The one-question drills
+   (batch J) are exported separately as drillSets, not courses. */
 import {newCourses} from "./content-draft.js";
 export const courses = baseCourses.concat(newCourses.map(n=>({
  id:n.id,cat:n.cat,type:n.type,title:n.title,goal:n.goal,scenario:n.scenario||"",
@@ -79,8 +85,12 @@ export const courses = baseCourses.concat(newCourses.map(n=>({
 export function quizFor(course){
  // Trial courses replace the generated quiz with their own mini-test;
  // reading courses are quizzed on their course-specific questions only.
+ // Lesson courses (Takken exam drafts) have no grading quiz: their
+ // course-specific questions are a self-check on the course page only,
+ // and completion is recorded with the completion button instead.
  if(course.quizOverride)return shuffledQuiz(course.id+":override",course.quizOverride);
  if(course.type==="reading")return shuffledQuiz(course.id+":reading",course.extraQuiz||[]);
+ if(course.type==="lesson")return [];
  const q = [
   {question:"この場面での最初の対応として、最も適切なものは？",choices:[course.correct,course.risk,"問題が起きるまで対応しない","根拠は不要として他の担当者へ丸投げする"],answer:0,explanation:course.reason},
   {question:"判断の前に優先して照合すべき材料は？",choices:["担当者の思い込みだけ",course.evidence,"一般的な印象だけ","過去の別案件の内容だけ"],answer:1,explanation:"判断には、今回の事実と適用条件を照合する必要があります。"},
