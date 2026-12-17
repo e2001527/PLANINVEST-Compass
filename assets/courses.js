@@ -72,5 +72,19 @@ export function quizFor(course){
   {question:"この場面で避けるべき対応は？",choices:["確認した事実を記録する","必要に応じて正式窓口へ相談する",course.risk,"不明点を明示して確認を取る"],answer:2,explanation:course.reason},
   {question:"対応後の記録に含めるべき内容は？",choices:["感想だけ","相談相手の評価だけ","顧客に関係のない個人的な内容",course.record],answer:3,explanation:"後から別の担当者が事実と次の対応を追える記録にします。"}
  ];
- return q;
+ // Bug fix (2026-12-17): the correct answer was always at a fixed position
+ // (Q1=1st, Q2=2nd, ...), so learners could pass by position alone.
+ // Shuffle each question's choices with a seed derived from the course id
+ // and question index. The seed makes the order deterministic: quizFor() is
+ // called both to render the quiz and to grade it, and both calls must see
+ // the same order. The answer index is remapped to the shuffled position of
+ // the original correct choice; question text and explanations are unchanged.
+ return q.map((item,qi)=>{
+  let seed=0; const key=course.id+":"+qi;
+  for(let i=0;i<key.length;i++)seed=(seed*31+key.charCodeAt(i))>>>0;
+  const rand=()=>{seed=(seed*1103515245+12345)>>>0;return seed/4294967296};
+  const order=item.choices.map((_,i)=>i);
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  return {...item,choices:order.map(i=>item.choices[i]),answer:order.indexOf(item.answer)};
+ });
 }
