@@ -8,6 +8,7 @@ export const categories = [
  {id:"general", name:"一般コンプライアンス", icon:"scale", description:"契約、記録、広告、個人情報"},
  {id:"finance", name:"金融コンプライアンス", icon:"landmark", description:"金融関連説明の範囲と顧客保護"},
  {id:"takken", name:"宅建業法", icon:"book", description:"宅地建物取引の制度を学ぶ"},
+ {id:"extra", name:"追加講座（テスト版）", icon:"flask", description:"試行講座と読み物講座（確認前ドラフト）"},
 ];
 /* id|category|title|goal|situation|evidence|best action|unsafe action|why|record */
 const rows = [
@@ -59,13 +60,27 @@ const rows = [
 ["takken_housing","takken","住宅瑕疵担保履行法：関連制度","新築住宅の資力確保措置を概観する","新築住宅の販売に関わる","対象事業者・引渡し条件・制度の要件","取引形態と適用要件を確認する","すべての物件が同一要件と決めつける","法定措置の漏れを防ぐ","対象物件・制度選択・根拠"],
 ["takken_revision","takken","年度別の法改正と学習の進め方","法令基準日と教材の更新を理解する","翌年度の宅建試験に向け学ぶ","試験実施年度と法令基準日","公式の当年度試験案内と施行法令を確認する","前年度の資料を無条件に転用する","法改正による誤学習を防ぐ","確認した年度・情報源"],
 ];
-export const courses = rows.filter(a=>!["literacy","personal"].includes(a[0])).map((a,i)=>({
+const baseCourses = rows.filter(a=>!["literacy","personal"].includes(a[0])).map((a,i)=>({
  id:a[0],cat:a[1],title:a[2],goal:a[3],scenario:a[4],evidence:a[5],
  correct:a[6],risk:a[7],reason:a[8],record:a[9],
  duration:a[1]==="takken"?12:a[0]==="cybozu"?18:a[0]==="authenticator"?15:9+(i%3)*3,
  required:["systems","it","general"].includes(a[1]),draft:true
 }));
+/* Test build (2026-12-17): unconfirmed draft courses from content-draft.js
+   are appended in the "extra" folder (trial + reading courses). Their facts
+   live in content-draft.js; base-course facts above are unchanged. */
+import {newCourses} from "./content-draft.js";
+export const courses = baseCourses.concat(newCourses.map(n=>({
+ id:n.id,cat:n.cat,type:n.type,title:n.title,goal:n.goal,scenario:n.scenario||"",
+ duration:n.duration||10,required:false,status:n.status,note:n.note||"",
+ body:n.body||null,quizOverride:n.quizOverride||null,passScore:n.passScore||null,
+ extraQuiz:n.extraQuiz||null,isNew:true
+})));
 export function quizFor(course){
+ // Trial courses replace the generated quiz with their own mini-test;
+ // reading courses are quizzed on their course-specific questions only.
+ if(course.quizOverride)return shuffledQuiz(course.id+":override",course.quizOverride);
+ if(course.type==="reading")return shuffledQuiz(course.id+":reading",course.extraQuiz||[]);
  const q = [
   {question:"この場面での最初の対応として、最も適切なものは？",choices:[course.correct,course.risk,"問題が起きるまで対応しない","根拠は不要として他の担当者へ丸投げする"],answer:0,explanation:course.reason},
   {question:"判断の前に優先して照合すべき材料は？",choices:["担当者の思い込みだけ",course.evidence,"一般的な印象だけ","過去の別案件の内容だけ"],answer:1,explanation:"判断には、今回の事実と適用条件を照合する必要があります。"},
@@ -74,13 +89,17 @@ export function quizFor(course){
  ];
  // Bug fix (2026-12-17): the correct answer was always at a fixed position
  // (Q1=1st, Q2=2nd, ...), so learners could pass by position alone.
- // Shuffle each question's choices with a seed derived from the course id
- // and question index. The seed makes the order deterministic: quizFor() is
- // called both to render the quiz and to grade it, and both calls must see
- // the same order. The answer index is remapped to the shuffled position of
- // the original correct choice; question text and explanations are unchanged.
- return q.map((item,qi)=>{
-  let seed=0; const key=course.id+":"+qi;
+ // shuffledQuiz() below shuffles each question's choices with a seed derived
+ // from the course id and question index. The seed makes the order
+ // deterministic: quizFor() is called both to render the quiz and to grade
+ // it, and both calls must see the same order. The answer index is remapped
+ // to the shuffled position of the original correct choice; question text
+ // and explanations are unchanged.
+ return shuffledQuiz(course.id,q);
+}
+export function shuffledQuiz(seedKey,items){
+ return items.map((item,qi)=>{
+  let seed=0; const key=seedKey+":"+qi;
   for(let i=0;i<key.length;i++)seed=(seed*31+key.charCodeAt(i))>>>0;
   const rand=()=>{seed=(seed*1103515245+12345)>>>0;return seed/4294967296};
   const order=item.choices.map((_,i)=>i);

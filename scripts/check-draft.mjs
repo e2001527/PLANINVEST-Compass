@@ -1,0 +1,46 @@
+/* Validate assets/content-draft.js (test-build draft content).
+   Run scripts/convert-drafts.mjs first. The production check (check.mjs)
+   stays untouched and must still pass on its own. */
+import assert from "node:assert/strict";
+import {courses, quizFor} from "../assets/courses.js";
+import {draftContent, newCourses} from "../assets/content-draft.js";
+
+let extraQuizTotal = 0;
+for (const c of courses.filter((c) => !c.isNew)) {
+  const d = draftContent[c.id];
+  assert.ok(d, `${c.id}: expansion missing`);
+  assert.equal(d.status, "unconfirmed", `${c.id}: status`);
+  assert.equal(d.goal, c.goal, `${c.id}: goal must match courses.js (facts unchanged)`);
+  assert.ok(d.explanation.length >= 150, `${c.id}: explanation too short (${d.explanation.length})`);
+  assert.ok(d.terms.length >= 2 && d.terms.every((t) => t.term && t.def), `${c.id}: terms`);
+  assert.equal(d.steps.length, 4, `${c.id}: steps must be 4`);
+  assert.equal(d.pitfalls.length, 3, `${c.id}: pitfalls must be 3`);
+  assert.ok(d.keywords.length >= 4, `${c.id}: keywords`);
+  assert.ok(d.extraQuiz.length >= 1 && d.extraQuiz.length <= 2, `${c.id}: extraQuiz 1-2`);
+  for (const q of d.extraQuiz) {
+    assert.equal(q.choices.length, 4, `${c.id}: quiz choices`);
+    assert.ok(q.answer >= 0 && q.answer < 4, `${c.id}: quiz answer range`);
+    assert.equal(new Set(q.choices).size, 4, `${c.id}: quiz choices unique`);
+  }
+  extraQuizTotal += d.extraQuiz.length;
+  assert.equal(quizFor(c).length, 4, `${c.id}: base quiz still generated`);
+}
+assert.equal(Object.keys(draftContent).length, 45, "45 expansions");
+assert.equal(extraQuizTotal, 90, "90 extra quiz questions (45 courses x 2)");
+
+assert.equal(newCourses.length, 4, "4 new courses");
+const ids = new Set(courses.filter((c) => !c.isNew).map((c) => c.id));
+for (const n of newCourses) {
+  assert.ok(!ids.has(n.id), `${n.id}: must not collide with existing ids`);
+  assert.equal(n.cat, "extra", `${n.id}: goes to the extra folder`);
+  assert.equal(n.status, "unconfirmed", `${n.id}: status`);
+  assert.ok(n.goal && n.body.explanation && n.body.terms.length >= 2 && n.body.steps.length === 4 && n.body.pitfalls.length === 3, `${n.id}: body shape`);
+}
+const trial = newCourses.find((n) => n.id === "trial_compliance_intro");
+assert.ok(trial && trial.type === "trial" && trial.quizOverride.length === 5 && trial.passScore === 5, "trial: 5-question full-marks mini-test");
+for (const q of trial.quizOverride) assert.ok(q.explanation, "trial: every question carries an explanation");
+const readings = newCourses.filter((n) => n.type === "reading");
+assert.equal(readings.length, 3, "3 Salesforce x THE Model reading courses");
+assert.equal(readings.reduce((s, n) => s + n.extraQuiz.length, 0), 6, "6 reading-course quiz questions");
+
+console.log("PASS: 45 expansions (90 extra quiz), 4 new courses (trial 5Q + readings 6Q), goals identical to courses.js");
